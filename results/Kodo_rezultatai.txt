@@ -1,0 +1,637 @@
+1) Išskirčių tikrinimas
+> isskirtis_testas <- lm(y_ts ~ t + I(t^2) + I(t^3) + o)
+> summary(isskirtis_testas)
+
+Call:
+lm(formula = y_ts ~ t + I(t^2) + I(t^3) + o)
+
+Residuals:
+   Min     1Q Median     3Q    Max 
+-99777 -38622   -615  31341 116529 
+
+Coefficients:
+              Estimate Std. Error t value Pr(>|t|)    
+(Intercept) 629841.973  28939.507  21.764  < 2e-16 ***
+t            35657.262   3916.931   9.103 8.96e-13 ***
+I(t^2)        -931.549    141.487  -6.584 1.46e-08 ***
+I(t^3)           8.334      1.451   5.744 3.58e-07 ***
+o           -91491.106  55165.996  -1.658    0.103    
+---
+Signif. codes:  
+0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+Residual standard error: 53830 on 58 degrees of freedom
+Multiple R-squared:  0.8682,	Adjusted R-squared:  0.8591 
+F-statistic: 95.52 on 4 and 58 DF,  p-value: < 2.2e-16
+
+
+2) trendo koeficientu reiksmingumas
+> t <- seq_along(y_ts)
+> model_1_trend <- lm(y_ts ~ t + I(t^2) + I(t^3))
+> summary(model_1_trend)
+
+Call:
+lm(formula = y_ts ~ t + I(t^2) + I(t^3))
+
+Residuals:
+    Min      1Q  Median      3Q     Max 
+-100372  -38880   -2599   33593  119480 
+
+Coefficients:
+              Estimate Std. Error t value Pr(>|t|)    
+(Intercept) 634076.584  29251.163  21.677  < 2e-16 ***
+t            34655.666   3927.086   8.825 2.24e-12 ***
+I(t^2)        -896.702    141.979  -6.316 3.85e-08 ***
+I(t^3)           8.011      1.459   5.491 8.88e-07 ***
+---
+Signif. codes:  
+0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+Residual standard error: 54620 on 59 degrees of freedom
+Multiple R-squared:  0.862,	Adjusted R-squared:  0.8549 
+F-statistic: 122.8 on 3 and 59 DF,  p-value: < 2.2e-16
+
+3) sezonine komponente
+> model_1_sez <- lm(model_1_betrend ~ 0 + ., data = P)
+> summary(model_1_sez)
+
+Call:
+lm(formula = model_1_betrend ~ 0 + ., data = P)
+
+Residuals:
+   Min     1Q Median     3Q    Max 
+-82473 -20133     16  20229  98568 
+
+Coefficients:
+    Estimate Std. Error t value Pr(>|t|)    
+s1    -40037      14871  -2.692  0.00958 ** 
+s2     30793      14871   2.071  0.04347 *  
+s3    -12628      14871  -0.849  0.39975    
+s4     -5220      16290  -0.320  0.74997    
+s5     27215      16290   1.671  0.10092    
+s6     56378      16290   3.461  0.00110 ** 
+s7     72692      16290   4.462 4.49e-05 ***
+s8     13789      16290   0.846  0.40125    
+s9     16850      16290   1.034  0.30585    
+s10   -69015      16290  -4.237 9.51e-05 ***
+s11   -53658      16290  -3.294  0.00180 ** 
+s12   -32785      16290  -2.013  0.04946 *  
+---
+Signif. codes:  
+0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+Residual standard error: 36430 on 51 degrees of freedom
+Multiple R-squared:  0.6156,	Adjusted R-squared:  0.5252 
+F-statistic: 6.806 on 12 and 51 DF,  p-value: 4.013e-07
+
+4) liekanu adf testas
+
+# Stacionarumas, ACF ir PACF (liekanoms)
+> adf.test(model_1_be_sez) # isvada: stacionari
+
+	Augmented Dickey-Fuller Test
+
+data:  model_1_be_sez
+Dickey-Fuller = -4.0624, Lag order = 3, p-value =
+0.0127
+alternative hypothesis: stationary
+
+5) 1 modelio analize
+
+# Is ACF ir PACF grafiku buvo nustatytas AR(1,0) modelis
+> mod1_arma <- arma(model_1_be_sez, order = c(1,0))
+> summary(mod1_arma)
+
+Call:
+arma(x = model_1_be_sez, order = c(1, 0))
+
+Model:
+ARMA(1,0)
+
+Residuals:
+   Min     1Q Median     3Q    Max 
+-62626 -16953  -2211  18806  62050 
+
+Coefficient(s):
+            Estimate  Std. Error  t value Pr(>|t|)    
+ar1           0.3847      0.1070    3.594 0.000326 ***
+intercept -1376.4256   3478.4132   -0.396 0.692323    
+---
+Signif. codes:  
+0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+Fit:
+sigma^2 estimated as 786308828,  Conditional Sum-of-Squares = 47964838589,  AIC = 1473.21
+# modelis tinkamas. sudarome modelio lygti:
+# X_t = -1376.4256 + 0.3847*X_t-1 + e_t
+
+6) Shapiro ir box-test testai 1 modelio liekanoms
+> shapiro.test(e1_ar1)
+
+	Shapiro-Wilk normality test
+
+data:  e1_ar1
+W = 0.99171, p-value = 0.9521
+
+> Box.test(e1_ar1, type = "Ljung-Box", lag = 12)
+
+	Box-Ljung test
+
+data:  e1_ar1
+X-squared = 25.016, df = 12, p-value = 0.01475
+
+7) auto.arima pasitikrinimui
+
+# auto.arima patikrinimui
+> mod1_auto_arima <- auto.arima(model_1_be_sez)
+> summary(mod1_auto_arima)
+Series: model_1_be_sez 
+ARIMA(1,0,0) with zero mean 
+
+Coefficients:
+         ar1
+      0.4427
+s.e.  0.1234
+
+sigma^2 = 9.05e+08:  log likelihood = -738.64
+AIC=1481.28   AICc=1481.48   BIC=1485.56
+
+Training set error measures:
+                   ME     RMSE      MAE       MPE     MAPE
+Training set 81.12847 29844.14 24102.35 -703.7091 1160.748
+                  MASE        ACF1
+Training set 0.6419526 -0.07953225
+>  e1_auto_arima <- residuals(mod1_auto_arima)
+>  acf(e1_auto_arima, main="auto.arima liekanų ACF")
+>  shapiro.test(e1_auto_arima)
+
+	Shapiro-Wilk normality test
+
+data:  e1_auto_arima
+W = 0.98964, p-value = 0.8763
+
+>  Box.test(e1_auto_arima, type = "Ljung-Box", lag = 12)
+
+	Box-Ljung test
+
+data:  e1_auto_arima
+X-squared = 17.459, df = 12, p-value = 0.1331
+
+8) 2 modelio stacionarumo tikrinimas su adf.testu
+> # MODELIS 2: BOX-JENKINS
+> adf.test(y_ts)
+
+	Augmented Dickey-Fuller Test
+
+data:  y_ts
+Dickey-Fuller = -3.5926, Lag order = 3, p-value =
+0.04114
+alternative hypothesis: stationary
+
+# Nors Išplėstinis Dickey-Fuller (ADF) testas pradinei laiko eilutei parodė ribinį stacionarumą (p = 0.041), vizualinė grafiko analizė aiškiai indikuoja kintantį vidurkį (trendą) bei ryškų sezoniškumą, kas signalizuoja stacionarumo nebuvimo. Kadangi Box-Jenkins metodologija reikalauja griežto stacionarumo, siekiant išvengti klaidingų modelio parametrų įverčių, buvo priimtas sprendimas atmesti ribinį ADF testo rezultatą ir atlikti eilutės sezoninį bei paprastąjį diferencijavimą.
+
+9) 2 modelio diferencijuotos eilutes adf.testas
+
+# Atliekame pirmaji diferencijavima (sezonini)
+> y_ts_temp1 <- diff(y_ts, lag = 12, differences = 1)
+> # Atliekame antraji diferencijavima (paprastaji)
+> y_ts_diff <- diff(y_ts_temp1, differences = 1) #galutine diferencijuota eilute
+> adf.test(y_ts_diff)
+
+	Augmented Dickey-Fuller Test
+
+data:  y_ts_diff
+Dickey-Fuller = -5.137, Lag order = 3, p-value =
+0.01
+alternative hypothesis: stationary
+
+10) 2 modelio p ir q eiliu nustatymas pagal acf ir pacf
+
+> mod2_arima4 <- Arima(y_ts, order = c(0, 1, 4), seasonal = c(0, 1, 0), include.mean = FALSE)
+> summary(mod2_arima4)
+Series: y_ts 
+ARIMA(0,1,4)(0,1,0)[12] 
+
+Coefficients:
+          ma1     ma2     ma3      ma4
+      -0.3296  0.1925  0.4720  -0.4270
+s.e.   0.1417  0.1243  0.1512   0.1358
+
+sigma^2 = 1.611e+09:  log likelihood = -599.82
+AIC=1209.63   AICc=1211   BIC=1219.19
+
+Training set error measures:
+                   ME    RMSE      MAE         MPE
+Training set 213.0532 34293.2 24887.73 -0.02842235
+                 MAPE      MASE       ACF1
+Training set 2.261111 0.2432036 0.07133947
+
+# sudarome modelio lygti:
+# X_t' = e_t-0.3296*e_t-1 + 0.1925*e_t-2 + 0.4720*e_t-3 - 0.4270*e_t-4
+
+10.1) Shapiro ir box-ljung testai modelio liekanu diagnostikai
+> shapiro.test(e2_ma4)
+
+	Shapiro-Wilk normality test
+
+data:  e2_ma4
+W = 0.98003, p-value = 0.3965
+
+> Box.test(e2_ma4, type = "Ljung-Box", lag = 12)
+
+	Box-Ljung test
+
+data:  e2_ma4
+X-squared = 11.774, df = 12, p-value = 0.464
+# sis ARMA(0,4) modelis, pritaikytas diferencijuotai laiko eilutei, tenkina visas pagrindines Box-Jenkins diagnostikos prielaidas
+
+11) auto.arima 2 modeliui
+# AUTO.ARIMA modelis
+>  mod2_auto_arima <- auto.arima(y_ts_diff)
+>  summary(mod2_auto_arima)
+Series: y_ts_diff 
+ARIMA(0,0,0) with zero mean 
+
+sigma^2 = 2.054e+09:  log likelihood = -607.02
+AIC=1216.03   AICc=1216.12   BIC=1217.95
+
+Training set error measures:
+                 ME     RMSE      MAE MPE MAPE      MASE
+Training set 368.52 45315.75 36914.88 100  100 0.7045667
+                   ACF1
+Training set -0.2229625
+
+12 ) 3 modelio (multiplikatyvaus) trendo koeficientu reiksmingumas
+summary(model_3_trend)
+
+Call:
+lm(formula = ly_ts ~ t_log + I(t_log^2) + I(t_log^3))
+
+Residuals:
+      Min        1Q    Median        3Q       Max 
+-0.090626 -0.038734 -0.001063  0.032272  0.101342 
+
+Coefficients:
+              Estimate Std. Error t value Pr(>|t|)    
+(Intercept)  1.341e+01  2.717e-02 493.408  < 2e-16 ***
+t_log        3.823e-02  3.648e-03  10.480 4.32e-15 ***
+I(t_log^2)  -9.849e-04  1.319e-04  -7.469 4.35e-10 ***
+I(t_log^3)   8.599e-06  1.355e-06   6.345 3.43e-08 ***
+---
+Signif. codes:  
+0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+Residual standard error: 0.05074 on 59 degrees of freedom
+Multiple R-squared:  0.8864,	Adjusted R-squared:  0.8806 
+F-statistic: 153.4 on 3 and 59 DF,  p-value: < 2.2e-16
+
+13) 3 modelio (multiplikatyvaus) sezoniskumo reiksmingumas
+
+model_3_seas <- lm(model_3_betrend ~ 0 + ., data = P_log)
+> summary(model_3_seas)
+
+Call:
+lm(formula = model_3_betrend ~ 0 + ., data = P_log)
+
+Residuals:
+      Min        1Q    Median        3Q       Max 
+-0.070143 -0.016602  0.002393  0.019556  0.090337 
+
+Coefficients:
+         Estimate Std. Error t value Pr(>|t|)    
+s_log1  -0.037605   0.013785  -2.728 0.008719 ** 
+s_log2   0.030455   0.013785   2.209 0.031669 *  
+s_log3  -0.013638   0.013785  -0.989 0.327161    
+s_log4  -0.007183   0.015101  -0.476 0.636317    
+s_log5   0.024795   0.015101   1.642 0.106743    
+s_log6   0.053347   0.015101   3.533 0.000883 ***
+s_log7   0.066013   0.015101   4.372 6.08e-05 ***
+s_log8   0.012760   0.015101   0.845 0.402056    
+s_log9   0.017547   0.015101   1.162 0.250652    
+s_log10 -0.064982   0.015101  -4.303 7.63e-05 ***
+s_log11 -0.047584   0.015101  -3.151 0.002721 ** 
+s_log12 -0.029767   0.015101  -1.971 0.054137 .  
+---
+Signif. codes:  
+0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+Residual standard error: 0.03377 on 51 degrees of freedom
+Multiple R-squared:  0.6172,	Adjusted R-squared:  0.5271 
+F-statistic: 6.851 on 12 and 51 DF,  p-value: 3.663e-07
+
+14) 3 modelio liekanu adf.testas
+> adf.test(model_3_resid)
+
+	Augmented Dickey-Fuller Test
+
+data:  model_3_resid
+Dickey-Fuller = -4.1234, Lag order = 3, p-value =
+0.01001
+alternative hypothesis: stationary
+
+15) is ACF ir PACF grafiku nustatytas tinkamas modelis
+> mod3_ar1 <- arma(model_3_resid, order = c(1,0))
+> summary(mod3_ar1)
+
+Call:
+arma(x = model_3_resid, order = c(1, 0))
+
+Model:
+ARMA(1,0)
+
+Residuals:
+       Min         1Q     Median         3Q        Max 
+-0.0553599 -0.0153151  0.0002103  0.0190847  0.0630122 
+
+Coefficient(s):
+           Estimate  Std. Error  t value Pr(>|t|)   
+ar1        0.354289    0.108410    3.268  0.00108 **
+intercept -0.001321    0.003304   -0.400  0.68938   
+---
+Signif. codes:  
+0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+Fit:
+sigma^2 estimated as 0.0006988,  Conditional Sum-of-Squares = 0.04,  AIC = -274.98
+# modelio lygtis
+# X_t = -0.0013 + 0.3543*X_t-1 + e_t
+
+16) Shapiro ir box-ljung testai 3 modelio liekanu diagnostikai
+> shapiro.test(e3_ar1)
+
+	Shapiro-Wilk normality test
+
+data:  e3_ar1
+W = 0.98293, p-value = 0.5416
+
+> Box.test(e3_ar1, type = "Ljung-Box", lag = 12)
+
+	Box-Ljung test
+
+data:  e3_ar1
+X-squared = 23.622, df = 12, p-value = 0.02289
+
+# Multiplikatyvios dekompozicijos liekanoms pritaikius AR(1) modelį, Shapiro-Wilk testas patvirtino liekanų normalumą ($p = 0.5416$). Tačiau Ljung-Box testas parodė, kad liekanose vis dar liko autokoreliacijos ($p = 0.0228 < 0.05$). Tai indikuoja, kad paprastas AR(1) procesas nėra pakankamas aprašyti visą Walmart pardavimų dinamiką po trendo ir sezoniškumo pašalinimo. Bandome rasti kita  tinkama modeli. 
+
+17) sukurtas naujas modelis, kuris praeina visus testus
+> mod3_ar1 <- arma(model_3_resid, order = c(4,0))
+> summary(mod3_ar1)
+
+Call:
+arma(x = model_3_resid, order = c(4, 0))
+
+Model:
+ARMA(4,0)
+
+Residuals:
+      Min        1Q    Median        3Q       Max 
+-0.053430 -0.013092 -0.001978  0.015599  0.058130 
+
+Coefficient(s):
+            Estimate  Std. Error  t value Pr(>|t|)    
+ar1        0.3587410   0.1086199    3.303 0.000958 ***
+ar2        0.0129243   0.1146307    0.113 0.910231    
+ar3        0.3507493   0.1150177    3.050 0.002292 ** 
+ar4       -0.3838227   0.1015982   -3.778 0.000158 ***
+intercept -0.0001742   0.0029002   -0.060 0.952102    
+---
+Signif. codes:  
+0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+Fit:
+sigma^2 estimated as 0.0005313,  Conditional Sum-of-Squares = 0.03,  AIC = -286.24
+
+> shapiro.test(e3_ar1)
+
+	Shapiro-Wilk normality test
+
+data:  e3_ar1
+W = 0.99323, p-value = 0.9854
+
+> Box.test(e3_ar1, type = "Ljung-Box", lag = 12)
+
+	Box-Ljung test
+
+data:  e3_ar1
+X-squared = 10.654, df = 12, p-value = 0.5588
+
+# modelio lygtis
+# X_t = -0.0001742 + 0.3587*X_t-1 + 0.0129*X_t-2 + 0.3507*X_t-3 - 0.3838*X_t-4+ e_t
+
+18) auto.arima pasitiktinimui 3 modeliui
+> # Auto.arima
+>  mod3_auto_arima <- auto.arima(model_3_resid)
+>  summary(mod3_auto_arima)
+Series: model_3_resid 
+ARIMA(1,0,0) with zero mean 
+
+Coefficients:
+         ar1
+      0.4056
+s.e.  0.1247
+
+sigma^2 = 0.0008017:  log likelihood = 135.58
+AIC=-267.16   AICc=-266.96   BIC=-262.87
+
+Training set error measures:
+                       ME       RMSE        MAE      MPE
+Training set 2.953939e-05 0.02808851 0.02220315 94.01711
+                 MAPE      MASE        ACF1
+Training set 161.9635 0.6561552 -0.06283748
+
+19) 4 modelio (multiplikatyvaus) naudojant box Jenkins procedura adf.test ir diferencijavimas
+
+> # MODELIS 4: Multiplikatyvus BOX-JENKINS
+> adf.test(ly_ts)
+
+	Augmented Dickey-Fuller Test
+
+data:  ly_ts
+Dickey-Fuller = -3.5434, Lag order = 3, p-value =
+0.04531
+alternative hypothesis: stationary
+
+> # pirmasis diferencijavimas (sezoninis)
+> ly_ts_temp1_ <- diff(ly_ts, lag = 12, differences = 1)
+> # antrasis diferencijavimas 
+> ly_ts_diff<- diff(ly_ts_temp1_, differences = 1) #galutine diferencijuota eilute
+> adf.test(ly_ts_diff)
+
+	Augmented Dickey-Fuller Test
+
+data:  ly_ts_diff
+Dickey-Fuller = -5.4622, Lag order = 3, p-value =
+0.01
+alternative hypothesis: stationary
+
+
+# Nors Išplėstinis Dickey-Fuller (ADF) testas pradinei laiko eilutei parodė ribinį stacionarumą (p = 0.045), vizualinė grafiko analizė aiškiai indikuoja kintantį vidurkį (trendą) bei ryškų sezoniškumą, kas signalizuoja stacionarumo nebuvimo. Kadangi Box-Jenkins metodologija reikalauja griežto stacionarumo, siekiant išvengti klaidingų modelio parametrų įverčių, buvo priimtas sprendimas atmesti ribinį ADF testo rezultatą ir atlikti eilutės sezoninį bei paprastąjį diferencijavimą.
+
+20) 4 modelio p ir q eiles nustatymas is ACF ir PACF grafiku
+
+> mod4_arima <- Arima(ly_ts, order = c(0, 1, 4), seasonal = list(order = c(0, 1, 0), period = 12), include.mean = FALSE)
+> summary(mod4_arima)
+Series: ly_ts 
+ARIMA(0,1,4)(0,1,0)[12] 
+
+Coefficients:
+          ma1     ma2     ma3     ma4
+      -0.3146  0.2169  0.4459  -0.394
+s.e.   0.1384  0.1197  0.1314   0.137
+
+sigma^2 = 0.001564:  log likelihood = 92.6
+AIC=-175.19   AICc=-173.83   BIC=-165.63
+
+Training set error measures:
+                      ME      RMSE        MAE         MPE
+Training set -0.00142032 0.0337907 0.02482473 -0.01046481
+                  MAPE      MASE       ACF1
+Training set 0.1785919 0.2415846 0.02726739
+# modelio lygtis
+# X'_t = -0.3146*e_t-1 + 0.2169*e_t-2 + 0.4459*e_t-3 - 0.3940*e_t-4 + e_t
+
+21) 4 modelio liekanu diagnnostika
+> shapiro.test(e4_ma4)
+
+	Shapiro-Wilk normality test
+
+data:  e4_ma4
+W = 0.97659, p-value = 0.2725
+
+> Box.test(e4_ma4, type = "Ljung-Box", lag = 12)
+
+	Box-Ljung test
+
+data:  e4_ma4
+X-squared = 10.359, df = 12, p-value = 0.5845
+
+22) auto.arima siulomas modelis 
+> # Auto.arima
+>  mod4_auto_arima <- auto.arima(ly_ts)
+>  summary(mod4_auto_arima)
+Series: ly_ts 
+ARIMA(0,1,1)(0,1,1)[12] 
+
+Coefficients:
+          ma1     sma1
+      -0.2766  -0.5381
+s.e.   0.1208   0.2874
+
+sigma^2 = 0.001701:  log likelihood = 88.13
+AIC=-170.26   AICc=-169.74   BIC=-164.53
+
+Training set error measures:
+                       ME       RMSE        MAE
+Training set -0.005005976 0.03599822 0.02488109
+                     MPE      MAPE      MASE        ACF1
+Training set -0.03634979 0.1791396 0.2421331 -0.07041159
+
+23) ARIMA-X-13 modelio summary
+> # MODELIS 5: ARIMA-X13
+> mod5_x13 <- seas(y_ts)
+> summary(mod5_x13)
+
+Call:
+seas(x = y_ts)
+
+Coefficients:
+                 Estimate Std. Error z value Pr(>|z|)    
+Leap Year      28648.0031 15572.2756   1.840  0.06582 .  
+Weekday        -5074.2438   822.4860  -6.169 6.86e-10 ***
+Easter[15]     24516.0378 10295.9559   2.381  0.01726 *  
+MA-Seasonal-12     0.3528     0.1328   2.657  0.00787 ** 
+---
+Signif. codes:  
+0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+SEATS adj.  ARIMA: (0 1 0)(0 1 1)  Obs.: 63  Transform: none
+AICc:  1192, BIC:  1200  QS (no seasonality in final):    0  
+Box-Ljung (no autocorr.):  26.1   Shapiro (normality): 0.9793 
+
+24) 5 modelio liekanu diagnostika
+> shapiro.test(e5_x13)
+
+	Shapiro-Wilk normality test
+
+data:  e5_x13
+W = 0.97927, p-value = 0.3764
+
+> Box.test(e5_x13, type = "Ljung-Box", lag = 12)
+
+	Box-Ljung test
+
+data:  e5_x13
+X-squared = 18.109, df = 12, p-value = 0.1124
+
+> MAPE_mod5_x13 <- mean(abs(e5_x13 / y_ts), na.rm = TRUE) * 100
+> MAPE_mod5_x13
+[1] 2.200718
+> AIC_mod5_x13 <- summary(mod5_x13)$aic
+> AIC_mod5_x13
+[1] 1192.036
+
+ 25) modeliu palyginimo lentele
+> print(modeliu_lentele)
+                           Modelis     MAPE Shapiro_Wilk_p Ljung_Box_p       AIC
+1               1. Adityvus AR (1) 2.225235      0.9521164   0.0147454 1473.2064
+2        2. Adityvus Arima (0,1,4) 2.261111      0.3965232   0.4639974 1209.6348
+3        3. Multiplikatyvus AR (4) 1.839464      0.9853994   0.5587866 -286.2409
+4 4. Multiplikatyvus Arima (0,1,4) 2.493022      0.2724796   0.5844677 -175.1934
+5                     5. ARIMA-X13 2.200718      0.3763904   0.1124286 1192.0358
+
+# Išanalizavus penkių modelių diagnostikos rezultatus, geriausiu pripažintas multiplikatyvios dekompozicijos modelis su AR(4) liekanų procesu. Šis modelis vienintelis sugebėjo pasiekti mažesnę nei 2% vidutinę absoliutinę procentinę klaidą (MAPE = 1.839%), o jo liekanos tenkino griežtus baltojo triukšmo (Ljung-Box, p > 0.05) bei normalumo (Shapiro-Wilk, p > 0.05) reikalavimus
+
+26) geriausio modelio prognoze
+
+# Geriausio modelio (3. Multiplikatyvus AR(4)) prognoze (12 men)
+h <- 12 
+n_log <- length(ly_ts)
+
+# 1 ŽINGSNIS: Trendo prognozė
+t_ateities <- seq(n_log + 1, n_log + h)
+prognoze_trend_log <- predict(model_3_trend, newdata = data.frame(t_log = t_ateities))
+
+# 2 ŽINGSNIS: Sezoniškumo prognozė
+# Pratęsiame mėnesių seką kitiems metams (išlaikant tą patį 1-12 ciklą)
+s_ateities <- factor(rep(1:12, length.out = n_log + h)[(n_log + 1):(n_log + h)], levels = 1:12)
+# Generuojame ateities dummy kintamuosius ir dauginame iš įvertintų modelio koeficientų
+P_ateities <- model.matrix(~ 0 + s_ateities)
+prognoze_sez_log <- as.numeric(P_ateities %*% coef(model_3_seas))
+
+# 3 ŽINGSNIS: Liekanų (AR(4)) prognozė naudojant 'forecast' paketą
+# Perdarome liekanų modelį su Arima() funkcija, kuri turi tobulą suderinamumą su prognozėmis.
+# include.mean = FALSE, nes liekanų vidurkis teoriškai yra 0 (ką matėme ir anksčiau).
+mod3_ar4_forecast_friendly <- Arima(model_3_resid, order = c(4, 0, 0), include.mean = FALSE)
+
+# Dabar galime drąsiai naudoti forecast() funkciją
+prognoze_arma <- forecast(mod3_ar4_forecast_friendly, h = 12)
+prognoze_resid_log <- as.numeric(prognoze_arma$mean)
+
+# 4 ŽINGSNIS: Komponenčių apjungimas logaritminėje skalėje
+prognoze_log_total <- prognoze_trend_log + prognoze_sez_log + prognoze_resid_log
+
+# 5 ŽINGSNIS: Transformacija į originalią Walmart pardavimų skalę (eksponentė)
+prognoze_orig <- exp(prognoze_log_total)
+
+
+# --- GRAFIKO BRAIŽYMAS ---
+png(file.path(rezultatu_dir, "17_Geriausio_Mod3_Prognoze.png"), width = 900, height = 600, res = 100)
+
+# Sukuriame laiko eilutės objektą prognozei, kad grafikas teisingai pratęstų datas
+laikas_pabaiga <- end(y_ts)
+prognoze_ts <- ts(prognoze_orig, start = laikas_pabaiga + c(0, 1), frequency = 12)
+# Braižome pradinius duomenis ir prijungiame prognozę
+ts.plot(y_ts, prognoze_ts, 
+        col = c("black", "blue"), 
+        lwd = c(1, 2),
+        main = "Multiplikatyvaus dekompozicijos modelio su AR(4) prognozė (12 mėn.)",
+        ylab = "Pardavimų kiekis", 
+        xlab = "Laikas")
+
+legend("topleft", 
+       legend = c("Istoriniai duomenys", "Prognozė"), 
+       col = c("black", "blue"), 
+       lty = c(1, 1), 
+       lwd = c(1, 2),
+       bty = "n")
+dev.off()
